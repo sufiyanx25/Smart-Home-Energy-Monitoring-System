@@ -413,10 +413,3 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 
 ---
 
-<div align="center">
-
-Made with ❤️ as an IoT Course Project | Part 1 of 2 — Documentation Complete
-
-⭐ *If this project helped you, consider starring the repository!* ⭐
-
-</div>
