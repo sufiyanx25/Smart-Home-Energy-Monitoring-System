@@ -66,7 +66,8 @@ def load_data() -> pd.DataFrame:
         ])
 
     try:
-        df = pd.read_csv(LOG_FILE, nrows=MAX_ROWS)
+        df = pd.read_csv(LOG_FILE)
+        df = df.tail(MAX_ROWS)
         df['Timestamp'] = pd.to_datetime(df['Timestamp'])
         df['Power_W']   = pd.to_numeric(df['Power_W'],   errors='coerce').fillna(0)
         df['Energy_kWh']= pd.to_numeric(df['Energy_kWh'],errors='coerce').fillna(0)
