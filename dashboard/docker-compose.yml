@@ -1,0 +1,153 @@
+# ============================================================
+# Smart Home Energy Monitoring System
+# File:    dashboard/docker-compose.yml
+# Purpose: Complete self-hosted IoT stack with:
+#            1. Eclipse Mosquitto — MQTT Broker
+#            2. InfluxDB 2.x     — Time-series database
+#            3. Telegraf          — MQTT → InfluxDB pipeline
+#            4. Grafana           — Visualization dashboard
+#            5. Home Assistant    — Automation platform (optional)
+#
+# Usage:
+#   cd dashboard/
+#   docker-compose up -d
+#
+# Dashboard URLs after startup:
+#   Grafana:        http://localhost:3000   (admin / energy123)
+#   InfluxDB UI:    http://localhost:8086   (admin / energy123)
+#   Home Assistant: http://localhost:8123   (setup on first run)
+#   MQTT Broker:    localhost:1883
+# ============================================================
+
+version: "3.9"
+
+networks:
+  energy_net:
+    driver: bridge
+    name: smart_home_energy_network
+
+volumes:
+  mosquitto_data:
+  mosquitto_log:
+  influxdb_data:
+  influxdb_config:
+  grafana_data:
+  homeassistant_config:
+
+services:
+
+  # ── 1. Eclipse Mosquitto MQTT Broker ─────────────────────
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: energy_mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"    # MQTT unencrypted
+      - "9001:9001"    # MQTT over WebSocket
+    volumes:
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      - energy_net
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -t '$$SYS/#' -C 1 -i healthcheck -W 3"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── 2. InfluxDB 2.x Time-Series Database ─────────────────
+  influxdb:
+    image: influxdb:2.7
+    container_name: energy_influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE:        setup
+      DOCKER_INFLUXDB_INIT_USERNAME:    admin
+      DOCKER_INFLUXDB_INIT_PASSWORD:    energy123
+      DOCKER_INFLUXDB_INIT_ORG:         smart_home
+      DOCKER_INFLUXDB_INIT_BUCKET:      energy_data
+      DOCKER_INFLUXDB_INIT_RETENTION:   30d          # Keep 30 days of data
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: energy-super-secret-token-2024
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+      - influxdb_config:/etc/influxdb2
+    networks:
+      - energy_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8086/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  # ── 3. Telegraf MQTT → InfluxDB Pipeline ─────────────────
+  telegraf:
+    image: telegraf:1.30
+    container_name: energy_telegraf
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      INFLUXDB_TOKEN: "energy-super-secret-token-2024"
+      HOST_PROC: /rootfs/proc
+      HOST_SYS:  /rootfs/sys
+    volumes:
+      - ./telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    networks:
+      - energy_net
+
+  # ── 4. Grafana Visualization Dashboard ───────────────────
+  grafana:
+    image: grafana/grafana-oss:10.2.0
+    container_name: energy_grafana
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER:              admin
+      GF_SECURITY_ADMIN_PASSWORD:          energy123
+      GF_INSTALL_PLUGINS:                  grafana-clock-panel,grafana-simple-json-datasource
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/energy_monitor.json
+      GF_AUTH_ANONYMOUS_ENABLED:           "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE:          Viewer
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana_provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana_provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana_dashboard.json:/etc/grafana/provisioning/dashboards/energy_monitor.json:ro
+    networks:
+      - energy_net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── 5. Home Assistant (Optional) ─────────────────────────
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: energy_homeassistant
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    ports:
+      - "8123:8123"
+    environment:
+      TZ: Asia/Kolkata
+    volumes:
+      - homeassistant_config:/config
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - energy_net
+    privileged: true    # Required for HA to access host hardware (USB/serial)
+    profiles:
+      - homeassistant   # Only starts with: docker-compose --profile homeassistant up -d

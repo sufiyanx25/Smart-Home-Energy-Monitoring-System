@@ -1,0 +1,34 @@
+# Smart Home Energy Monitoring System — Python Dependencies
+# Install with: pip install -r requirements.txt
+# Python version: 3.10+
+
+# ── MQTT Communication ────────────────────────────────────────
+paho-mqtt>=1.6.1          # MQTT client for broker communication
+
+# ── Dashboard & Visualization ─────────────────────────────────
+plotly>=5.15.0            # Interactive charting library
+dash>=2.11.0              # Plotly Dash web dashboard framework
+dash-core-components>=2.0.0
+dash-html-components>=2.0.0
+
+# ── Data Processing ───────────────────────────────────────────
+pandas>=2.0.0             # Data analysis, CSV loading, aggregation
+numpy>=1.24.0             # Numerical computations
+
+# ── PDF & Report Generation ───────────────────────────────────
+fpdf2>=2.7.4              # PDF generation (successor to fpdf)
+matplotlib>=3.7.0         # Chart generation for PDF embedding
+
+# ── Terminal Output ───────────────────────────────────────────
+colorama>=0.4.6           # Cross-platform colored terminal output
+
+# ── Utilities ─────────────────────────────────────────────────
+python-dotenv>=1.0.0      # Load environment variables from .env file
+requests>=2.31.0          # HTTP requests (ThingSpeak/Blynk API)
+
+# ── Testing ───────────────────────────────────────────────────
+pytest>=7.4.0             # Unit testing framework
+pytest-cov>=4.1.0         # Code coverage reporting
+
+# ── Optional: Circuit Diagram Generation ─────────────────────
+# schemdraw>=0.16          # Uncomment if using schemdraw for circuit diagrams

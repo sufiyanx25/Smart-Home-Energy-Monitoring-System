@@ -1,0 +1,147 @@
+# ============================================================
+# Smart Home Energy Monitoring System
+# File:    dashboard/configuration.yaml
+# Purpose: Home Assistant MQTT sensor configuration for all
+#          5 appliances and system-level energy metrics.
+# Usage:   Copy contents to your HA configuration.yaml,
+#          or place in config/packages/energy_monitor.yaml
+# ============================================================
+
+mqtt:
+  # ── System-Level Sensors ────────────────────────────────
+  sensor:
+    - name: "Energy Monitor Voltage"
+      unique_id: energy_node1_voltage
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.voltage }}"
+      unit_of_measurement: "V"
+      device_class: voltage
+      state_class: measurement
+      icon: mdi:sine-wave
+
+    - name: "Energy Monitor Current"
+      unique_id: energy_node1_current
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.current }}"
+      unit_of_measurement: "A"
+      device_class: current
+      state_class: measurement
+      icon: mdi:current-ac
+
+    - name: "Energy Monitor Active Power"
+      unique_id: energy_node1_power
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.power_w }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+      icon: mdi:flash
+
+    - name: "Energy Monitor Apparent Power"
+      unique_id: energy_node1_apparent
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.apparent_w }}"
+      unit_of_measurement: "VA"
+      state_class: measurement
+      icon: mdi:lightning-bolt
+
+    - name: "Energy Monitor Power Factor"
+      unique_id: energy_node1_pf
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.power_factor }}"
+      unit_of_measurement: ""
+      state_class: measurement
+      icon: mdi:angle-acute
+
+    - name: "Energy Monitor kWh"
+      unique_id: energy_node1_kwh
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.energy_kwh }}"
+      unit_of_measurement: "kWh"
+      device_class: energy
+      state_class: total_increasing
+      icon: mdi:meter-electric
+
+    - name: "Energy Monitor Cost"
+      unique_id: energy_node1_cost
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.cost_inr }}"
+      unit_of_measurement: "₹"
+      state_class: total_increasing
+      icon: mdi:currency-inr
+
+    - name: "Energy Monitor Alert"
+      unique_id: energy_node1_alert
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.alert }}"
+      icon: mdi:alert-circle
+
+    - name: "Energy Monitor Node Status"
+      unique_id: energy_node1_status
+      state_topic: "home/energy/node1/status"
+      icon: mdi:access-point
+
+  # ── Per-Appliance Sensors ────────────────────────────────
+    - name: "Fan Power"
+      unique_id: energy_fan_power
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.Fan.power_w | default(0) }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+
+    - name: "Fan Status"
+      unique_id: energy_fan_status
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.Fan.status | default('OFF') }}"
+      icon: mdi:fan
+
+    - name: "Air Conditioner Power"
+      unique_id: energy_ac_power
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.AirConditioner.power_w | default(0) }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+
+    - name: "Air Conditioner Status"
+      unique_id: energy_ac_status
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.AirConditioner.status | default('OFF') }}"
+      icon: mdi:air-conditioner
+
+    - name: "Refrigerator Power"
+      unique_id: energy_fridge_power
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.Refrigerator.power_w | default(0) }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+
+    - name: "Washing Machine Power"
+      unique_id: energy_washer_power
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.WashingMachine.power_w | default(0) }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+
+    - name: "Washing Machine Status"
+      unique_id: energy_washer_status
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.WashingMachine.status | default('OFF') }}"
+      icon: mdi:washing-machine
+
+    - name: "Geyser Power"
+      unique_id: energy_geyser_power
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.Geyser.power_w | default(0) }}"
+      unit_of_measurement: "W"
+      device_class: power
+      state_class: measurement
+
+    - name: "Geyser Status"
+      unique_id: energy_geyser_status
+      state_topic: "home/energy/node1/c1"
+      value_template: "{{ value_json.appliances.Geyser.status | default('OFF') }}"
+      icon: mdi:water-boiler

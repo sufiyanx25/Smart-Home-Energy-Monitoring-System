@@ -1,0 +1,46 @@
+# Smart Home Energy Monitoring System — .gitignore
+
+# ─── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# ─── Secrets & Credentials (NEVER commit these) ──────────
+config.h
+secrets.h
+secrets.py
+.env
+*.env
+
+# ─── IDE / OS Artifacts ──────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.user
+*.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Arduino IDE Build Output ────────────────────────────
+build/
+*.elf
+*.hex
+*.bin
+
+# ─── Generated Data (exclude bulk logs, keep .gitkeep) ───
+data/*.csv
+outputs/*.png
+outputs/*.pdf
+reports/*.pdf
+reports/*.html
+
+# ─── PlatformIO ──────────────────────────────────────────
+.pio/
+.pioenvs/

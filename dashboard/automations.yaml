@@ -1,0 +1,180 @@
+# ============================================================
+# Smart Home Energy Monitoring System
+# File:    dashboard/automations.yaml
+# Purpose: Home Assistant automation rules for the energy
+#          monitoring system. Handles alerts, high-usage
+#          notifications, auto-shutdown of appliances, and
+#          daily cost summary notifications.
+# Usage:   Copy to your HA config/ folder and include in
+#          configuration.yaml:
+#            automation: !include automations.yaml
+# ============================================================
+
+# ── Automation 1: Overload Alert Notification ────────────────
+- id: energy_overload_alert
+  alias: "Energy Monitor — Overload Alert"
+  description: >
+    Sends a persistent notification when total household
+    power consumption exceeds 3000W (safety threshold).
+  trigger:
+    - platform: mqtt
+      topic: "home/energy/node1/c1"
+  condition:
+    - condition: template
+      value_template: "{{ trigger.payload_json.alert == true }}"
+  action:
+    - service: notify.persistent_notification
+      data:
+        title: "⚡ Energy Overload Alert!"
+        message: >
+          Total power: {{ trigger.payload_json.power_w | round(1) }}W
+          exceeds the 3000W safety limit.
+          Please switch off high-wattage appliances immediately.
+    - service: notify.mobile_app
+      data:
+        title: "⚡ OVERLOAD ALERT"
+        message: >
+          {{ trigger.payload_json.power_w | round(1) }}W detected!
+          Turn off AC, Geyser, or Washing Machine.
+      continue_on_error: true   # Don't fail if mobile app not configured
+  mode: single
+
+# ── Automation 2: High Energy Cost Warning ───────────────────
+- id: energy_cost_warning
+  alias: "Energy Monitor — High Cost Warning"
+  description: >
+    Warns when estimated electricity cost crosses ₹20 in a session.
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.energy_monitor_cost
+      above: 20
+  condition:
+    - condition: state
+      entity_id: sensor.energy_monitor_node_status
+      state: "online"
+  action:
+    - service: notify.persistent_notification
+      data:
+        title: "💰 High Electricity Cost"
+        message: >
+          Current session cost has exceeded ₹20.
+          Cost so far: ₹{{ states('sensor.energy_monitor_cost') | round(2) }}
+          Consider switching off non-essential appliances.
+  mode: single
+
+# ── Automation 3: Node Offline Alert ─────────────────────────
+- id: energy_node_offline
+  alias: "Energy Monitor — Node Offline"
+  description: >
+    Alerts when the ESP32 energy monitor goes offline
+    (LWT message received).
+  trigger:
+    - platform: state
+      entity_id: sensor.energy_monitor_node_status
+      to: "offline"
+      for: "00:00:30"
+  action:
+    - service: notify.persistent_notification
+      data:
+        title: "📡 Energy Monitor Offline"
+        message: >
+          The ESP32 energy monitoring node has gone offline.
+          Check power supply and Wi-Fi connectivity.
+          Last seen: {{ now().strftime('%Y-%m-%d %H:%M:%S') }}
+  mode: single
+
+# ── Automation 4: Node Back Online ───────────────────────────
+- id: energy_node_online
+  alias: "Energy Monitor — Node Back Online"
+  description: >
+    Clears the offline notification when the ESP32 reconnects.
+  trigger:
+    - platform: state
+      entity_id: sensor.energy_monitor_node_status
+      to: "online"
+  action:
+    - service: notify.persistent_notification
+      data:
+        title: "✅ Energy Monitor Online"
+        message: "ESP32 energy monitor reconnected at {{ now().strftime('%H:%M:%S') }}"
+    - service: persistent_notification.dismiss
+      data:
+        notification_id: "energy_node_offline"
+  mode: single
+
+# ── Automation 5: Daily Energy Summary ───────────────────────
+- id: energy_daily_summary
+  alias: "Energy Monitor — Daily Summary (8 PM)"
+  description: >
+    Sends a daily electricity usage summary every evening at 8 PM.
+  trigger:
+    - platform: time
+      at: "20:00:00"
+  action:
+    - service: notify.persistent_notification
+      data:
+        title: "📊 Daily Energy Summary"
+        message: >
+          Energy used today: {{ states('sensor.energy_monitor_kwh') | round(4) }} kWh
+          Estimated cost: ₹{{ states('sensor.energy_monitor_cost') | round(2) }}
+          Peak power recorded: {{ states('sensor.energy_monitor_active_power') | round(1) }}W
+          Avg voltage: {{ states('sensor.energy_monitor_voltage') | round(1) }}V
+  mode: single
+
+# ── Automation 6: Geyser Auto-Off After 30 Minutes ───────────
+- id: energy_geyser_auto_off
+  alias: "Energy Monitor — Geyser Auto-Off (30 min)"
+  description: >
+    Sends a reminder to turn off the geyser after 30 minutes of
+    continuous operation to prevent energy waste.
+  trigger:
+    - platform: state
+      entity_id: sensor.energy_geyser_status
+      to: "ON"
+      for: "00:30:00"
+  action:
+    - service: notify.persistent_notification
+      data:
+        title: "🚿 Geyser Reminder"
+        message: >
+          The geyser has been running for 30 minutes.
+          If hot water is ready, please switch it off.
+          Power consumption: {{ states('sensor.energy_geyser_power') }}W
+  mode: single
+
+# ── Automation 7: AC Auto-Off After 4 Hours ──────────────────
+- id: energy_ac_auto_off
+  alias: "Energy Monitor — AC Usage Alert (4 hours)"
+  description: >
+    Reminds to check AC settings after 4 hours of continuous use.
+  trigger:
+    - platform: state
+      entity_id: sensor.energy_air_conditioner_status
+      to: "ON"
+      for: "04:00:00"
+  action:
+    - service: notify.persistent_notification
+      data:
+        title: "❄️ AC Runtime Alert"
+        message: >
+          Air Conditioner has been running for 4 hours.
+          Consider raising the set temperature by 1–2°C to save 6% energy.
+          Current AC power: {{ states('sensor.energy_air_conditioner_power') }}W
+  mode: single
+
+# ── Automation 8: Washing Machine Cycle Complete ──────────────
+- id: energy_washer_off
+  alias: "Energy Monitor — Washing Machine Finished"
+  description: >
+    Notifies when the washing machine turns off (cycle complete).
+  trigger:
+    - platform: state
+      entity_id: sensor.energy_washing_machine_status
+      from: "ON"
+      to: "OFF"
+  action:
+    - service: notify.persistent_notification
+      data:
+        title: "🫧 Washing Machine Done"
+        message: "Laundry cycle complete! Please remove and dry clothes."
+  mode: single
